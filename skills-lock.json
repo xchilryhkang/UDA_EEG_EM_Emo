@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "idea-generation": {
+      "commit": "9e6c085d65e313e475e921fdfe795ac11eb7589e",
+      "computedHash": "73876dfe23c64d3230e9b5fefa2f9abb30c2dab32814ceedc3509822e5fd950b",
+      "skillPath": "skills/idea-generation/SKILL.md",
+      "source": "lingzhi227/agent-research-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

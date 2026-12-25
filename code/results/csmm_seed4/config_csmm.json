@@ -1,0 +1,20 @@
+{
+ "pairing": "window",
+ "align": {
+  "lr": 0.002,
+  "weight_decay": 0.001,
+  "batch_size": 64,
+  "epochs": 100
+ },
+ "fusion": {
+  "lr": 1e-05,
+  "weight_decay": 0.001,
+  "batch_size": 128,
+  "epochs": 200,
+  "contrast_weight": 1.0,
+  "queue_size": 4096,
+  "momentum": 0.9,
+  "embed_dim": 64,
+  "temp": 0.5
+ }
+}

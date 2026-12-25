@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "written_by": "lit-reviewer",
+    "date": "2026-12-18",
+    "topic": "Source-free cross-subject domain adaptation for multimodal EEG + eye-movement (EM) emotion recognition, robust to unreliable or missing EM in the target subject",
+    "datasets_in_scope": ["SEED", "SEED-IV", "SEED-V", "SEED-VII"],
+    "evidence_base": "68 core papers (58 read in full, 10 abstract only); notes in literature/notes/<id>.md; paper metadata in literature/papers.jsonl; synthesis in literature/report.md",
+    "types": ["untested", "shared assumption", "conflicting results", "evaluation flaw", "efficiency or scaling"],
+    "caveat": "Gaps describe what the read literature does not test or assumes. They are not research proposals. Absence claims hold for the 68 core papers and the searched sources (OpenAlex, OpenReview, Crossref MICCAI, arXiv; DBLP blocked; Semantic Scholar not used)."
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "type": "untested",
+      "title": "No source-free or test-time adaptation of EEG + EM models to a new subject with missing or unreliable EM",
+      "reason": "Every EEG + EM cross-subject method that handles missing or noisy EM either uses labelled source data during adaptation (GUARD: UDA, EM missing in target) or does no target adaptation at all (CTD-GNet, CMCRD, GRACD, DGCDLNet, M2S, MAET). Every EEG emotion SFDA/TTA method is EEG only (ProDG, Imtiaz and Khan, wang2025-contrastive, PFC-TTA, xiao2026). Multimodal TTA methods with missing modality are evaluated on audio-video, vision-language, language-video or wearable IMU/physiology, and the one EEG-based multimodal TTA (BiM-TTA) uses DEAP/MAHNOB with trial-wise 10-fold CV, so no cross-subject shift and no eye tracking.",
+      "supporting_papers": ["wu2026-aligning", "shi2026-contextaware", "kan2026-cmcrd", "hu2026-gracd", "li2026-joint", "liu2025-multitosingle", "jiang2024-seedvii", "bingtao2025-prodg", "imtiaz2026-practical", "imtiaz2026-enhanced", "wang2025-contrastive", "shao2025-pfctta", "xiao2026-sourcefree", "jia2025-multimodal2", "ramazanova2025-test", "guo2025-smoothing", "li2026-calibrating", "mohapatra2026-sourcelearned"]
+    },
+    {
+      "id": "G2",
+      "type": "shared assumption",
+      "title": "Missing-modality TTA assumes some complete-modality samples (or a dominant modality) are present in the target stream",
+      "reason": "MiDl targets missing data in a dominant modality while other samples remain complete; TLP, AdaPGC and TTSD-FAR use complete samples or fused predictions as the anchor that the incomplete samples are adapted toward; GUARD needs source data to calibrate the incomplete target. When EM fails for a whole subject or session (100% missing), no complete target sample exists. CTD-GNet shows that 100% missing EM costs 18.8 (SEED) and 32.4 (SEED-IV) points relative to 0% for a supervised model without adaptation.",
+      "supporting_papers": ["ramazanova2025-test", "chen2026-testtime", "li2026-calibrating", "aslam2026-ttsdfar", "wu2026-aligning", "shi2026-contextaware"]
+    },
+    {
+      "id": "G3",
+      "type": "shared assumption",
+      "title": "Cross-modal agreement or confidence is used as the reliability signal, and the more reliable modality is assumed fixed",
+      "reason": "Several multimodal TTA and EEG + EM UDA methods weight or screen samples by cross-modal agreement or per-modality confidence (READ, PTA, UF-AMA, IDEAL). CARAT argues and shows on wearable data that cross-modal agreement is misleading when sensors are heterogeneous; EEG and EM are heterogeneous. GRACD finds that under LOSO the EEG teacher is weaker than the EM student, while under subject-dependent splits the order reverses, and that replacing variance with entropy or confidence as its reliability score lowers accuracy by 1.6-2.5 points. EmotionMeter reports EEG better for happy and EM better for fear. No paper tests which reliability signal is valid for EEG + EM under cross-subject shift without labels.",
+      "supporting_papers": ["mohapatra2026-sourcelearned", "hu2026-gracd", "yang2024-testtime", "wang2025-partitionthenadapt", "wang2026-ufama", "wu2026-ideal", "zheng2018-emotionmeter"]
+    },
+    {
+      "id": "G4",
+      "type": "conflicting results",
+      "title": "Entropy-minimisation TTA under missing modality: collapse in some domains, competitive in others",
+      "reason": "Tent, ETA and EATA fall far below the unadapted model with missing modalities in egocentric video (Tent 24.2 vs 37.9 at 75% missing), vision-language (TENT 13.87 vs 44.76 on MM-IMDb) and video-LLM emotion recognition (TENT about 0.17 F1 vs 0.59); SuMi and AdaPGC report several multimodal TTA methods below the source model under missingness. In contrast, on heterogeneous wearable sensors TENT and EATA beat the multimodal method PTA in all six settings, and EATA is the strongest baseline overall. T-TIME shows BN adaptation hurting on small online EEG batches. No result exists for EEG + EM.",
+      "supporting_papers": ["ramazanova2025-test", "chen2026-testtime", "aslam2026-ttsdfar", "guo2025-smoothing", "li2026-calibrating", "mohapatra2026-sourcelearned", "li2023-ttime", "wang2021-tent", "niu2022-efficient"]
+    },
+    {
+      "id": "G5",
+      "type": "evaluation flaw",
+      "title": "Model or hyperparameter selection on target / test labels in EEG emotion adaptation papers",
+      "reason": "PFC-TTA saves the parameters that achieved the best performance on the target domain; Imtiaz and Khan choose k and pseudo-label settings by target-domain accuracy; CSMM grid-searches the number of epochs without a validation set; ProDG reports hyperparameter sensitivity on target subjects with no target-free selection rule; HADUA's validation set is unspecified. LibEER shows that lack of validation sets inflates numbers and that the random seed alone moves results by up to about 20%. Source-free settings have no labelled target data, so any label-based selection is outside the setting.",
+      "supporting_papers": ["shao2025-pfctta", "imtiaz2026-practical", "zhu2025-multimodal", "bingtao2025-prodg", "tang2026-hadua", "liu2025-libeer", "liu2026-libemer"]
+    },
+    {
+      "id": "G6",
+      "type": "evaluation flaw",
+      "title": "Large, unexplained accuracy gap between EEG + EM UDA papers and strict or independent evaluations",
+      "reason": "Cross-subject UDA papers report 94-96% on SEED and 86-95% on SEED-IV / SEED-V (CSMM, IDEAL, GUARD, HADUA, UF-AMA, CFDA-CSF). A strict LOSO re-run of 17 baselines without target data gives 84.91 / 76.17 for the best model (CTD-GNet). LibEMER reproduces CFDA-CSF on SEED-V subject-independent at 74.74 vs 80.01 reported, and Bimodal-LSTM subject-dependent SEED at 84.21 vs 93.97. MACDB loses 13-17 points (86.68/85.03/86.48 to 69.44/71.00/71.90) when the assumption that test data follow the target recalibration distribution is dropped. Factors that differ between papers include use of the unlabelled target set (transductive), DE smoothing over the trial, session-wise standardisation with test-session statistics (CTD-GNet, GRACD), model selection, and baseline numbers copied from other papers (CFDA-CSF Table VI).",
+      "supporting_papers": ["zhu2025-multimodal", "wu2026-ideal", "wu2026-aligning", "tang2026-hadua", "wang2026-ufama", "jimenezguarneros2024-cfdacsf", "shi2026-contextaware", "liu2026-libemer", "jimenezguarneros2025-multimodal2", "hu2026-gracd", "wang2025-contrastive"]
+    },
+    {
+      "id": "G7",
+      "type": "evaluation flaw",
+      "title": "Stimulus-identity shortcut in LOSO on SEED-family datasets, unmeasured for eye movements",
+      "reason": "In SEED-family LOSO the same film clips appear for training and test subjects. Stimulus identity is linearly decodable from EEG at 6-15 times chance and accuracy drops by 2.17-44.43 points on unseen videos (SEED, FACED); exposure to the test stimuli adds +8.21 points on SEED-VII and up to +26.62 on FACED; on FACED, classification follows stimulus identity rather than reported emotion. All three studies are EEG only. EM features are driven by the visual stimulus, but no paper measures the shortcut for EM or EEG + EM, and CTD-GNet is the only EEG + EM paper in the core set that reports an unseen-clip result (77.1% on SEED).",
+      "supporting_papers": ["xu2026-how", "chen2026-beyond", "gerster2026-stimulus", "shi2026-contextaware", "jiang2024-seedvii"]
+    },
+    {
+      "id": "G8",
+      "type": "evaluation flaw",
+      "title": "No shared protocol for missing or unreliable EM",
+      "reason": "Missing EM is simulated differently in each paper: GUARD masks EM in the target at varying ratios (main table EM fully missing; one hard subject shown per mask ratio); CTD-GNet drops EM per window at 20-100% and adds Gaussian noise; CMCRD and M2S remove EM entirely at test; DGCDLNet removes EEG instead. Rates, granularity (sample, window, trial, subject) and noise models are not shared, and no paper reports real eye-tracker failure patterns (blinks, calibration loss, track loss). Results across these papers are therefore not comparable.",
+      "supporting_papers": ["wu2026-aligning", "shi2026-contextaware", "kan2026-cmcrd", "liu2025-multitosingle", "li2026-joint", "kukhilava2025-evaluation"]
+    },
+    {
+      "id": "G9",
+      "type": "untested",
+      "title": "Online, small-batch, label-imbalanced target streams are not evaluated for EEG + EM",
+      "reason": "EEG + EM adaptation papers adapt offline on the whole target subject. In deployment one subject's samples arrive in temporally correlated blocks from one trial, i.e. one emotion. SAR shows TTA becomes unstable with small batches and online imbalanced label shift; T-TIME shows BN adaptation reducing EEG accuracy on small online batches (EEGNet 78.85 to 72.94); SPDIM addresses label shift for EEG SFDA; PTA's batch-level label-frequency partition assumes class-mixed batches. PFC-TTA is online but EEG only and uses test-set selection.",
+      "supporting_papers": ["niu2023-stable", "li2023-ttime", "li2025-spdim", "wang2025-partitionthenadapt", "shao2025-pfctta", "wang2022-continual"]
+    },
+    {
+      "id": "G10",
+      "type": "efficiency or scaling",
+      "title": "Adaptation cost is rarely reported for EEG (+ EM) source-free methods",
+      "reason": "ProDG stores and runs one model per source subject (14-31 models; a single selected source model loses 0.7 / 1.3 points but cuts inference from 1.7 to 0.12 ms). Imtiaz-enhanced reports that full-model TTT takes about twice the time of updating normalisation and attention only. Outside EEG, MDAA reports about 9 GB VRAM vs 37-72 GB for gradient-based multimodal TTA, CARAT reports 47.82% fewer updated parameters than EATA, and TTSD-FAR needs two forward passes plus backpropagation per complete sample. EEG + EM papers do not report adaptation time, memory or updated-parameter counts, although the target use is wearable devices (EmotionMeter's six-electrode design).",
+      "supporting_papers": ["bingtao2025-prodg", "imtiaz2026-enhanced", "zhang2025-analytic", "mohapatra2026-sourcelearned", "aslam2026-ttsdfar", "zheng2018-emotionmeter", "shao2025-pfctta"]
+    },
+    {
+      "id": "G11",
+      "type": "untested",
+      "title": "Teacher-student pseudo-label denoising has not been tested in EEG emotion SFDA",
+      "reason": "Mean-teacher style denoising (EMA teacher, augmentation averaging, uncertainty-gated teacher updates, weight restoration) is standard for stabilising source-free self-training in medical segmentation and continual TTA (DPL, CBMT, UP2D, CoTTA, RMT) and in uncertainty-guided SFDA (Litrico et al., C-SFDA). The EEG emotion SFDA papers read use one-model confidence thresholds, centroid agreement, neighbour voting or correction (Imtiaz, wang2025-contrastive, xiao2026, PFC-TTA, ProDG), not a teacher-student scheme, and no paper reports how pseudo-label noise differs when EM is missing.",
+      "supporting_papers": ["tarvainen2017-mean", "chen2021-sourcefree", "tang2023-sourcefree2", "nguyen2026-up2d", "wang2022-continual", "dobler2023-robust", "litrico2023-guiding", "karim2023-csfda", "imtiaz2026-practical", "wang2025-contrastive", "xiao2026-sourcefree", "bingtao2025-prodg"]
+    }
+  ]
+}

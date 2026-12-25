@@ -1,0 +1,1473 @@
+{
+ "experiment": "exp05-stimulus-stats",
+ "quick": false,
+ "steps": [
+  0,
+  1,
+  2
+ ],
+ "finished": "2026-12-24T22:50:59+0700",
+ "runtime_s": 1092,
+ "git_commit_of_seed4_data": "8de91a0b59a0cc91779954b88af11c49739b64a2",
+ "seed4_data_sha256": "54975896d78cc04347bb9da621c49f32d1724ca0c927693dec97b5085e0ed71f",
+ "folds_file": "folds_v1.json",
+ "folds_sha256": "db863939e12930876c9d9b8490174d55f849d16e30174b10734330c76dcc5f6a",
+ "features_sha256": "3fe41c810ace42184be3299ccc0bbf49924bfe80d8a6bd606ebb8baf14b5e4a5",
+ "seed": 20261224,
+ "n_perm": 1000,
+ "n_boot": 10000,
+ "logreg": {
+  "C": 1.0,
+  "solver": "lbfgs",
+  "max_iter": 5000,
+  "random_state": 0
+ },
+ "softmax_t": 0.1,
+ "targets": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15
+ ],
+ "sessions": [
+  1,
+  2,
+  3
+ ],
+ "thresholds": {
+  "change": 2.0,
+  "probe": 30.0,
+  "inflation": -3.0
+ },
+ "pupil_columns": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "second_full_run": "identical",
+ "verdict": {
+  "G1": "holds",
+  "G2": "holds (direction of the means, no test specified): fuel_C EM > EEG in 3/3 sessions; clip identification EM > EEG in 6/6 session-level pairs; above chance in 12/12",
+  "G3": "descriptive: median isc_T of the pupil columns 0.611, of all 332 features with a defined isc_T 0.268; median rank 7 of 332; q_T < 0.05 in 36/36 column-sessions",
+  "G4": "holds: inflation of V1 EEG +7.18 [+4.91, +9.63], p = 0.000122; EM +14.86 [+13.03, +16.81], p = 6.1e-05; EEG+EM +15.74 [+14.00, +17.29], p = 6.1e-05; EM - EEG +7.68 [+5.45, +9.93], p = 0.000122",
+  "G5": "does not hold: clip probe of V2 47.4% (needs < 30: does not hold); inflation(V2) - inflation(V1) -10.71 [-13.27, -8.04], p = 6.1e-05 (needs <= -3 and an interval without 0: holds). Separately: EEG does not hold; EM does not hold",
+  "G6": "U(V2) - U(V1) +0.07 [-2.42, +2.39], p = 0.89; U(V2) - U(V4) +6.00 [+1.24, +10.41], p = 0.0215",
+  "decision": "row 1 of table 9.2. G5 fails: removing the shared part outside the emotion directions does not remove clip memorisation. Drop this direction; look at table 2 for where the memorised part lies."
+ },
+ "versions": {
+  "python": "3.11.15",
+  "numpy": "2.4.6",
+  "pandas": "3.1.2",
+  "scipy": "1.17.1",
+  "sklearn": "1.9.1",
+  "joblib": "1.6.0",
+  "matplotlib": "3.11.2"
+ },
+ "convergence": {
+  "n_fits": 4860,
+  "max_iter_used": 631,
+  "warnings": []
+ },
+ "missing_em_windows_dropped": [
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 1,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 1,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 1,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 1,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 1,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 1,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 1,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 1,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 1,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 1,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 1,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 1,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 2,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 2,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 2,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 2,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 2,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 2,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 2,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 2,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 2,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 2,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 2,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 2,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 3,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 3,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 3,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 3,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 3,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 3,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 3,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 3,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 3,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 3,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 3,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 3,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 4,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 4,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 4,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 4,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 4,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 4,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 4,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 4,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 4,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 4,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 4,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 4,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 5,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 5,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 5,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 5,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 5,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 5,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 5,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 5,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 5,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 5,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 5,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 5,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 6,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 6,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 6,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 6,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 6,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 6,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 6,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 6,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 6,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 6,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 6,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 6,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 7,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 7,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 7,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 7,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 7,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 7,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 7,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 7,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 7,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 7,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 7,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 7,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 10,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 10,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 10,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 10,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 10,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 10,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 10,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 10,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 10,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 10,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 10,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 10,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 11,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 11,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 11,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 11,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 11,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 11,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 11,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 11,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 11,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 11,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 11,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 11,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 12,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 12,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 12,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 12,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 12,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 12,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 12,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 12,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 12,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 12,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 12,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 12,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 14,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 14,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 14,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 14,
+   "test_fold": "A",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 14,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 14,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 14,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 14,
+   "test_fold": "B",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 14,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 14,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 14,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 14,
+   "test_fold": "C",
+   "train_dropped": 26,
+   "test_dropped": 0
+  },
+  {
+   "featureset": "EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 15,
+   "test_fold": "B",
+   "train_dropped": 0,
+   "test_dropped": 26
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "U",
+   "s_variant": "-",
+   "session": 3,
+   "target": 15,
+   "test_fold": "B",
+   "train_dropped": 0,
+   "test_dropped": 26
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 15,
+   "test_fold": "B",
+   "train_dropped": 0,
+   "test_dropped": 26
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g1",
+   "session": 3,
+   "target": 15,
+   "test_fold": "B",
+   "train_dropped": 0,
+   "test_dropped": 26
+  },
+  {
+   "featureset": "EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 15,
+   "test_fold": "B",
+   "train_dropped": 0,
+   "test_dropped": 26
+  },
+  {
+   "featureset": "EEG+EM",
+   "arm": "S",
+   "s_variant": "g2",
+   "session": 3,
+   "target": 15,
+   "test_fold": "B",
+   "train_dropped": 0,
+   "test_dropped": 26
+  }
+ ]
+}

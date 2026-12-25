@@ -1,0 +1,49 @@
+# Secrets
+.env
+
+# Datasets, checkpoints, large logs
+code/data/
+code/outputs/
+*.ckpt
+*.pt
+wandb/
+
+# LaTeX temporary files
+paper/**/*.aux
+paper/**/*.bbl
+paper/**/*.bcf
+paper/**/*.blg
+paper/**/*.fdb_latexmk
+paper/**/*.fls
+paper/**/*.lof
+paper/**/*.log
+paper/**/*.lot
+paper/**/*.nav
+paper/**/*.out
+paper/**/*.run.xml
+paper/**/*.snm
+paper/**/*.spl
+paper/**/*.synctex.gz
+paper/**/*.toc
+paper/**/*.vrb
+
+# Python
+code/.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Baselines keep their own repositories (CSMM has no licence: never mix it into this one)
+code/baselines/*/
+
+# Large or regenerable files, and papers under copyright
+*.parquet
+*.zip
+*.npz
+*.mat
+notebooks/outputs/*-quick/
+literature/pdfs/
+literature/_work/
+ideas/_work/
+
+# Local settings
+.claude/settings.local.json
