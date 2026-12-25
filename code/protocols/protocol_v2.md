@@ -97,7 +97,7 @@ Mỗi lần train chạy đến mốc lớn nhất của lưới epoch và lưu 
 - Chính: macro-F1. Thêm accuracy, balanced accuracy, accuracy bỏ phiếu theo clip.
 - Trung bình qua cách xếp ngày và seed ra một số cho mỗi người test, rồi báo cáo trung bình ± độ lệch chuẩn qua 15 người. Báo thêm theo từng ngày test.
 - `inflation` tính trên cùng ngày test: với mỗi (người `k`, ngày `j`), lấy S của ngày `j` trừ trung bình hai kết quả U có ngày test `j`.
-- So sánh ghép cặp theo 15 người: Wilcoxon, và khoảng tin cậy 95% bằng bootstrap theo người.
+- So sánh ghép cặp theo 15 người: Wilcoxon, và khoảng tin cậy 95% bằng bootstrap theo người. **Chỉ tính trên test.** Val chỉ dùng để chọn epoch, siêu tham số và kiến trúc.
 
 ## 6. Kiểm tra tự động, phải đạt trước khi chạy
 
@@ -149,7 +149,7 @@ Chỉ train trên 12 người, chưa adapt, chưa trộn sample.
 **Báo cáo gồm:**
 - Đường macro-F1 val theo epoch của từng bản, và phân bố các mốc epoch được chọn.
 - Bảng điểm val: logistic, từng nhánh, fusion; theo từng cặp ngày (train, val) và gộp.
-- Chênh lệch ghép cặp so với logistic cùng modality, khoảng tin cậy 95%.
+- Chênh lệch điểm val trung bình so với logistic cùng modality, không tính khoảng tin cậy.
 - Fusion cần không thua logistic EEG+EM và không thua nhánh đơn tốt nhất. Nếu thua thì nói rõ.
 - Kết quả của 7 kiểm tra ở mục 6.
 
