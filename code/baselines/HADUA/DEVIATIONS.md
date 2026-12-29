@@ -41,13 +41,15 @@ This project's packed SEED-IV features (`seed4_features.npz`, `seed4_meta.csv`):
 3. `clip_consistency`: share of a clip's windows that get the clip's majority label.
 4. Per run: target scores and losses every 10 epochs (`curve`, logged only), EMA confidence and class distribution, per-window probabilities in `preds/`.
 
+## Without alignment (`--no-align`)
+
+The MMD and CMMD losses are replaced by 0. Everything else is the same: data, steps, random draws, and the target still passes through the network in training, so BatchNorm sees it. The difference between the two versions is therefore the effect of the two alignment losses only. The per-person z-score stays in both.
+
 ## Kaggle
 
-Upload `seed4_features.npz` and `seed4_meta.csv` as a **private** Kaggle dataset (SEED-IV licence), turn on a GPU, then in one cell:
+Upload `seed4_features.npz` and `seed4_meta.csv` as a **private** Kaggle dataset (SEED-IV licence). Make one notebook per script, paste the script into one cell, GPU and Internet on, same GPU type for both, then Save Version > Save & Run All:
 
-```
-!git clone -q https://github.com/xchilryhkang/UDA_EEG_EM_Emo.git
-!python UDA_EEG_EM_Emo/code/baselines/HADUA/run_seed4.py
-```
+- `kaggle_align.py`: as published, 405 runs, output `/kaggle/working/hadua_align/`.
+- `kaggle_noalign.py`: `--no-align`, 405 runs, output `/kaggle/working/hadua_noalign/`.
 
-The data folder is found under `/kaggle/input` and results go to `/kaggle/working/hadua_seed4/` (`summary.txt`, `per_person.csv`, `per_run.csv`, `runs.jsonl`, `preds/`). A run takes about 65 s on a laptop GPU, so all 405 take about 7 h; if a session ends, run the same command again in a new session with the previous output attached (copy it to `/kaggle/working/hadua_seed4`): finished runs are skipped. `--arms U` (270 runs) or `--seeds 0` split the work.
+Each output folder holds `summary.txt`, `per_person.csv`, `per_run.csv`, `runs.jsonl`, `preds.zip` (window probabilities) and `models.zip` (final weights of every run, about 470 MB, `t<target>_i<source day>_j<target day>_seed<seed>.pt`, a `state_dict` of `Transfer_Net`). The code is cloned to `/kaggle/temp`, so it is not in the output. The two zips are made at the end; if a session stops early, copy the folder back to the same place and run again: finished runs are skipped.

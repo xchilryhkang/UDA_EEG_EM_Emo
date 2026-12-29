@@ -8,6 +8,8 @@ Run: source = the 14 other persons on day i (labelled), target = person k on day
 transductive as in the paper), fixed 200 epochs, final epoch scored, no validation. Arm U: j != i (main result).
 Arm S: j = i, the target watched the same clips as the source: S - U measures how much the score rests on clip
 identity. Shortcut outputs per run: clip retrieval from source clip prototypes (fused features and raw input).
+--no-align: the MMD and CMMD losses are 0, all else equal (the target still passes through the network, so BatchNorm
+sees it, and the random draws are the same). On Kaggle: kaggle_align.py and kaggle_noalign.py.
 """
 import argparse
 import json
@@ -15,6 +17,7 @@ import os
 import random
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -100,6 +103,9 @@ def run_one(d, k, i, j, seed, a, out_dir):
     model = SDA_DDA_3.Transfer_Net(N_CLASS, transfer_loss="mmd", base_net="CFE", base_net_eye="CFE_eye",
                                    num_hiddens=a.hidden, num_heads=a.heads, eye_in_dim=xt.shape[1] - EEG_DIM).to(DEVICE)
     m = model
+    if a.no_align:
+        zero = torch.zeros((), device=DEVICE)
+        model.adapt_loss = SDA_DDA_3.cmmd_5.cmmd = lambda *_: zero
     opt = torch.optim.Adam([{"params": m.base_network.parameters(), "lr": a.lr * 0.1},
                             {"params": m.base_network_eye.parameters(), "lr": a.lr * 0.1},
                             {"params": m.self_attention_eeg.parameters(), "lr": a.lr},
@@ -141,8 +147,24 @@ def run_one(d, k, i, j, seed, a, out_dir):
            **{f"ret_fused_{key}": v for key, v in retrieval(fs, d["trial"][src], d["y"][src], ft, trial, yt, same).items()},
            **{f"ret_input_{key}": v for key, v in retrieval(raw_s, d["trial"][src], d["y"][src], raw_t, trial, yt, same).items()},
            "seconds": round(time.time() - t0, 1), "curve": curve, "config": vars(a) | {"data": str(a.data)}}
-    np.savez_compressed(out_dir / "preds" / f"t{k:02d}_i{i}_j{j}_seed{seed}.npz", row=tgt, prob=prob.astype(np.float16))
+    name = f"t{k:02d}_i{i}_j{j}_seed{seed}"
+    np.savez_compressed(out_dir / "preds" / f"{name}.npz", row=tgt, prob=prob.astype(np.float16))
+    if a.save_model:
+        torch.save({n: v.cpu() for n, v in model.state_dict().items()}, out_dir / "models" / f"{name}.pt")
     return rec
+
+
+def pack(out_dir):
+    """Move preds/ and models/ into preds.zip and models.zip (added to if they exist): few files to download."""
+    for folder in (out_dir / "preds", out_dir / "models"):
+        files = sorted(folder.glob("*"))
+        if files:
+            with zipfile.ZipFile(f"{folder}.zip", "a", zipfile.ZIP_DEFLATED) as z:
+                for f in files:
+                    z.write(f, f.name)
+            for f in files:
+                f.unlink()
+            folder.rmdir()
 
 
 def bootstrap(x, n=10000):
@@ -162,7 +184,8 @@ def summary(out_dir):
     person = t.groupby(["arm", "target"])[cols].mean()
     person.to_csv(out_dir / "per_person.csv")
     t.drop(columns=["curve", "config", "confusion", "f1_per_class"]).to_csv(out_dir / "per_run.csv", index=False)
-    lines = [f"HADUA, SEED-IV cross-day, final epoch of {recs[0]['config']['epochs']}, {len(t)} runs; mean over "
+    align = "no alignment" if recs[0]["config"].get("no_align") else "with alignment"
+    lines = [f"HADUA ({align}), SEED-IV cross-day, final epoch of {recs[0]['config']['epochs']}, {len(t)} runs; mean over "
              "(day pair, seed) per person, then over persons [95% bootstrap over persons]; chance: emotion 25,"
              " clip 4.2, clip_within 16.7"]
     for arm in ("U", "S"):
@@ -190,23 +213,30 @@ def summary(out_dir):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=None, help="folder with seed4_features.npz (default: search)")
-    ap.add_argument("--out", default=None, help="default: /kaggle/working/hadua_seed4 on Kaggle, else code/outputs/hadua_seed4")
+    ap.add_argument("--out", default=None, help="default: hadua_seed4 (hadua_noalign with --no-align) in /kaggle/working or code/outputs")
     ap.add_argument("--targets", nargs="+", type=int, default=list(range(1, 16)))
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--arms", nargs="+", default=["U", "S"], choices=["U", "S"])
     ap.add_argument("--log-every", type=int, default=10, help="epochs between logged target scores (never used to choose)")
+    ap.add_argument("--no-align", action="store_true", help="MMD and CMMD losses off")
+    ap.add_argument("--save-model", action="store_true", help="final weights of every run in models/")
+    ap.add_argument("--pack", action="store_true", help="at the end, preds/ and models/ become one zip each")
     ap.add_argument("--summary", action="store_true", help="only summarise finished runs")
     for k, v in DEFAULTS.items():
         ap.add_argument(f"--{k.replace('_', '-')}", type=type(v), default=v)
     a = ap.parse_args()
-    out = Path(a.out or ("/kaggle/working/hadua_seed4" if Path("/kaggle/working").exists() else HERE.parents[1] / "outputs" / "hadua_seed4"))
-    (out / "preds").mkdir(parents=True, exist_ok=True)
+    base = Path("/kaggle/working") if Path("/kaggle/working").exists() else HERE.parents[1] / "outputs"
+    out = Path(a.out or base / ("hadua_noalign" if a.no_align else "hadua_seed4"))
     if not a.summary:
+        for folder in ("preds", "models") if a.save_model else ("preds",):
+            (out / folder).mkdir(parents=True, exist_ok=True)
         d = seed4_data.load(a.data)
         a.data = str(seed4_data.find_data(a.data))
         log = out / "runs.jsonl"
-        done = {(r["target"], r["train_session"], r["test_session"], r["seed"])
-                for r in map(json.loads, log.read_text().splitlines() if log.exists() else [])}
+        old = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+        if any(r["config"].get("no_align", False) != a.no_align for r in old):
+            sys.exit(f"{out} holds runs of the other version (with / without alignment): use another --out")
+        done = {(r["target"], r["train_session"], r["test_session"], r["seed"]) for r in old}
         todo = [(k, i, j, s) for s in a.seeds for i in (1, 2, 3) for j in (1, 2, 3) for k in a.targets
                 if ("S" if i == j else "U") in a.arms and (k, i, j, s) not in done]
         print(f"{len(todo)} runs to do, {len(done)} done, device {DEVICE}, output {out}", flush=True)
@@ -216,4 +246,6 @@ if __name__ == "__main__":
                 f.write(json.dumps(rec) + "\n")
             print(f"[{n}/{len(todo)}] target {key[0]:2d} day {key[1]}->{key[2]} seed {key[3]}: acc {rec['acc']:.2f}"
                   f" macro-F1 {rec['macro_f1']:.2f}  {rec['seconds']}s", flush=True)
+        if a.pack:
+            pack(out)
     summary(out)

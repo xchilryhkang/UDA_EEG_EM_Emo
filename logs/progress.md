@@ -315,3 +315,15 @@ Decisions and their reasons stay in `logs/decisions.md`; this file says what is 
 
 **Open**
 - User decides the next step. Candidates: per-emotion handling of loose emotions (sad, happy); combining pooling with modality choice per clip.
+
+---
+
+## 2026-12-29: HADUA with and without alignment, ready for Kaggle
+
+**Done**
+- `code/baselines/HADUA/run_seed4.py`: `--no-align`, `--save-model`, `--pack`; two Kaggle scripts `kaggle_align.py`, `kaggle_noalign.py` (405 runs each, seeds 0-2). Checked locally with 2 epochs: with alignment identical to the earlier smoke run, alignment losses 0 without it, saved weights give the saved predictions back.
+- Rule for reading the result fixed in `logs/decisions.md` before the run.
+
+**Next**
+1. User runs both scripts on Kaggle, puts `hadua_align/` and `hadua_noalign/` into `code/outputs/`.
+2. Compute G_S, G_U and D as fixed.
