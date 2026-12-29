@@ -1,0 +1,22 @@
+# Values: protocol_v1.md section 9.2. PyYAML reads 1e-3 as a string, so write 1.0e-3.
+
+# "window": positive pair = EEG and EM of the same window (paper, main result)
+# "clip":   positive pair = same clip number (authors' code, ablation)
+pairing: window
+
+align:
+  lr: 0.002
+  weight_decay: 1.0e-3
+  batch_size: 64
+  epochs: 100
+
+fusion:
+  lr: 1.0e-5
+  weight_decay: 1.0e-3
+  batch_size: 128
+  epochs: 200
+  contrast_weight: 1.0  # paper Eq. 32; the authors' code uses 0.9
+  queue_size: 4096
+  momentum: 0.90
+  embed_dim: 64
+  temp: 0.5

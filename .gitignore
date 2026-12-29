@@ -32,11 +32,9 @@ code/.venv/
 __pycache__/
 .ipynb_checkpoints/
 
-# Baselines keep their own repositories (CSMM has no licence: never mix it into this one)
-code/baselines/*/
-# HADUA is kept in this repository (its own git removed, origin in its UPSTREAM.md); its paper PDF is not
-!code/baselines/HADUA/
-code/baselines/HADUA/*.pdf
+# Baselines are kept in this repository, one folder each, origin in their UPSTREAM.md (no upstream licence:
+# keep this repository private). Their paper PDFs stay local; each baseline may add its own .gitignore.
+code/baselines/*/*.pdf
 
 # Large or regenerable files, and papers under copyright
 *.parquet

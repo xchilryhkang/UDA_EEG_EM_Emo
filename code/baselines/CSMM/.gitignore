@@ -1,0 +1,16 @@
+__pycache__/
+.venv/
+.pytest_cache/
+
+# data, checkpoints, predictions
+data/
+outputs/
+*.npz
+*.parquet
+*.pt
+*.pth
+
+# not ours to share
+paper/
+*.pdf
+*.xlsx
