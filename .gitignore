@@ -3,7 +3,7 @@
 
 # Datasets, checkpoints, large logs
 code/data/
-code/outputs/
+code/outputs/*/runs/
 *.ckpt
 *.pt
 wandb/
@@ -34,6 +34,9 @@ __pycache__/
 
 # Baselines keep their own repositories (CSMM has no licence: never mix it into this one)
 code/baselines/*/
+# HADUA is kept in this repository (its own git removed, origin in its UPSTREAM.md); its paper PDF is not
+!code/baselines/HADUA/
+code/baselines/HADUA/*.pdf
 
 # Large or regenerable files, and papers under copyright
 *.parquet
