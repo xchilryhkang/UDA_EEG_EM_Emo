@@ -49,10 +49,10 @@ class CFE(nn.Module):
         return params
 
 class CFE_eye(nn.Module):
-    def __init__(self):
+    def __init__(self, in_dim=33):  # [fix] eye feature count was fixed to 33; SEED-IV has 31
         super(CFE_eye, self).__init__()
         self.module = nn.Sequential(
-            nn.Linear(33, 256),
+            nn.Linear(in_dim, 256),
             nn.BatchNorm1d(256, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True),
             nn.LeakyReLU(negative_slope=0.01, inplace=True),
             nn.Linear(256, 128),

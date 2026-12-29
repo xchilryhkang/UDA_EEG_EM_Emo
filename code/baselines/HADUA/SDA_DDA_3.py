@@ -51,10 +51,10 @@ class MultiHeadAttention(nn.Module):
 
 class Transfer_Net(nn.Module):
     def __init__(self, num_class, base_net='CFE', base_net_eye='CFE_eye', transfer_loss='mmd',
-                 use_bottleneck=False, width=32, confidence_threshold=0, num_hiddens=128, num_heads=4):
+                 use_bottleneck=False, width=32, confidence_threshold=0, num_hiddens=128, num_heads=4, eye_in_dim=33):
         super(Transfer_Net, self).__init__()
         self.base_network = backbone.network_dict[base_net]()
-        self.base_network_eye = backbone.network_dict[base_net_eye]()
+        self.base_network_eye = backbone.network_dict[base_net_eye](eye_in_dim)  # [fix] eye input size
 
         self.eeg_dim = 64
         self.eye_dim = 64

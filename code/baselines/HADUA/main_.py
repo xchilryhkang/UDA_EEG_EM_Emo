@@ -119,8 +119,8 @@ def tt(model, target_test_loader):
     acc = 100. * correct / len_target_dataset
 
     # Calculate additional metrics
-    precision = precision_score(all_targets, all_preds, average='weighted', zero_division=0)
-    f1 = f1_score(all_targets, all_preds, average='weighted', zero_division=0)
+    precision = precision_score(all_targets, all_preds, average='macro', zero_division=0)  # [fix] was weighted
+    f1 = f1_score(all_targets, all_preds, average='macro', zero_division=0)  # [fix] was weighted, paper reports macro-F1
 
     # Calculate AUC (multi-class, one-vs-rest)
     try:
@@ -159,9 +159,7 @@ def train(source_loader, target_train_loader, target_test_loader, model, optimiz
         criterion = torch.nn.CrossEntropyLoss()
         for mlen in range(n_batch):
             data_source, label_source = next(iter_source)
-            data_target, label_target = next(iter_target)
-            if mlen % len(target_train_loader) == 0:
-                iter_target = iter(target_train_loader)
+            data_target, label_target = next(iter_target)  # [fix] no rebuild after the first draw
             if cuda:
                 data_source, label_source = data_source.cuda(), label_source.cuda()
                 data_target, label_target = data_target.cuda(), label_target.cuda()
@@ -183,21 +181,17 @@ def train(source_loader, target_train_loader, target_test_loader, model, optimiz
             train_loss_cmmd_loss.update(cmmd_loss.item())
             train_loss_total.update(loss.item())
 
-            data_source_.append(data_source)
-            data_target_.append(data_target)
-            s_label_s.append(label_source)
-            t_label_s.append(label_target)
 
         # Test
         acc, pred, conf_matrix, precision, f1, auc = tt(model, target_test_loader)
         log.append([train_loss_clf.avg, train_loss_transfer.avg, train_loss_cmmd_loss.avg, train_loss_total.avg])
         np_log = np.array(log, dtype=float)
-        np.savetxt(r'F:\Emotion_datasets\SEED\train_log.csv', np_log, delimiter=',', fmt='%.6f')
+        np.savetxt('train_log.csv', np_log, delimiter=',', fmt='%.6f')  # [fix] was a fixed F:\ path
 
         stats = model.match_weighting.get_stats(current_epoch=e)
-        class_dist = stats['class_dist']
-        np.savetxt(
-            r'F:\Emotion_datasets\SEED\ema_stats_log.csv',
+        ema_log.append([e, stats['mu'], stats['var'], stats['sigma'], stats['alpha']] + stats['class_dist'])
+        np.savetxt(  # [fix] was called without the data (TypeError) and with a fixed F:\ path
+            'ema_stats_log.csv', np.array(ema_log),
             delimiter=',',
             fmt='%.8f',
             header='epoch,mu,var,sigma,alpha,' + ','.join(
@@ -246,6 +240,8 @@ if __name__ == '__main__':
             {'params': model.self_attention_eeg.parameters(), 'lr': args.lr},
             {'params': model.self_attention_eye.parameters(), 'lr': args.lr},
             {'params': model.cross_attention.parameters(), 'lr': args.lr},
+            # [note] model.classifier is not in this optimizer, as published: it is never trained. Adding it at
+            # args.lr (5e-2) makes training collapse (DEVIATIONS.md); run_seed4.py --classifier-lr 0.1 trains it at 5e-3.
         ], lr=args.lr, weight_decay=1e-3)
 
         transfer_results, matrix, precision, f1, auc = train(source_loader, target_train_loader, target_test_loader,
