@@ -6,7 +6,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class EmotionData:
-    """One row = one window. Features are not normalised, and missing eye values stay NaN."""
+    """One row = one window. Loaders return raw features with missing eye values as NaN; see normalize.py."""
     name: str
     class_names: tuple
     X_eeg: np.ndarray    # (N, eeg_dim) float32
@@ -17,6 +17,7 @@ class EmotionData:
     session: np.ndarray  # (N,)
     trial: np.ndarray    # (N,) clip number within the session
     window: np.ndarray   # (N,) position of the window within the clip
+    normalized: bool = False
 
     def __post_init__(self):
         arrays = {f.name: getattr(self, f.name) for f in fields(self) if f.type is np.ndarray}
@@ -27,7 +28,7 @@ class EmotionData:
         if not np.isfinite(self.X_eeg).all() or not np.isfinite(self.X_eye[self.has_eye]).all():
             raise ValueError(f"{self.name}: a feature marked as present is not finite")
         for a in arrays.values():
-            a.setflags(write=False)  # shared by all runs: normalise a copy, never this
+            a.setflags(write=False)  # shared by all runs
 
     def __len__(self):
         return len(self.y)

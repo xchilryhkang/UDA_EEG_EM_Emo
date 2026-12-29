@@ -1,0 +1,11 @@
+# Only to try the training code. The file name is the name of the results folder.
+model: linear
+model_args: {}
+
+train:
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+
+seeds: [0, 1, 2]

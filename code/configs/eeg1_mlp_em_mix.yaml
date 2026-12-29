@@ -1,0 +1,16 @@
+# sample1.md, version B: EEG-1 (mlp) + EM encoder + concatenation fusion, as eeg1_mlp_em.yaml (version A),
+# trained on samples that average k of the 12 training persons at the same clip and window, k in {1, 2, 4} at 4 : 6 : 1.
+model: eeg_em
+model_args:
+  eeg: mlp
+
+train:
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+  mix:
+    ks: [1, 2, 4]
+    weights: [4, 6, 1]
+
+seeds: [0, 1, 2]

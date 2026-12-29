@@ -1,0 +1,12 @@
+# EEG-1 (mlp) + EM + concatenation, as eeg1_mlp_em.yaml (version A) with lr 3e-4 instead of 1e-3.
+model: eeg_em
+model_args:
+  eeg: mlp
+
+train:
+  lr: 3.0e-4
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+
+seeds: [0, 1, 2]

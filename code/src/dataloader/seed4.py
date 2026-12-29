@@ -1,6 +1,6 @@
-"""SEED-IV: read the packed files and apply the fixed transform of protocol_v1.md section 1.2.
+"""SEED-IV: read the packed files and apply the fixed log transform of protocol_v2.md section 3.
 
-No split, no normalisation and no NaN filling here: these depend on the run (see splits.py and normalize.py).
+Normalisation and NaN filling follow in normalize.py, the sets of a run in splits.py.
 """
 from pathlib import Path
 

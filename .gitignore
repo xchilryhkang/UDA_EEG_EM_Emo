@@ -3,7 +3,7 @@
 
 # Datasets, checkpoints, large logs
 code/data/
-code/outputs/*/runs/
+code/outputs/
 *.ckpt
 *.pt
 wandb/

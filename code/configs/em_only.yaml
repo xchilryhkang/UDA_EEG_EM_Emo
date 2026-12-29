@@ -1,0 +1,11 @@
+# Eye-movement branch alone: EM encoder and classifier, protocol v2 section 7.
+model: em_only
+model_args: {}
+
+train:
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+
+seeds: [0, 1, 2]

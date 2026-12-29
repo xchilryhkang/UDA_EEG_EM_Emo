@@ -64,7 +64,7 @@ Số kết quả thu được giống nhau: U có 6 × 15 × 3 = 270, S có 3 ×
 
 ## 4. Chọn epoch và siêu tham số
 
-Mỗi lần train chạy đến mốc lớn nhất của lưới epoch và lưu dự đoán ở mọi mốc. Không early stopping. Chọn mốc có **macro-F1 trung bình của 2 người val** cao nhất. Bằng nhau thì lấy mốc nhỏ hơn.
+Mỗi lần train chạy đến epoch cuối và chấm ở mọi mốc. Với phương pháp đề xuất và các nhánh của nó, mốc là **mọi epoch** (1, 2, 3, ...); baseline dùng lưới ở mục 8. Không early stopping. Chọn mốc có **macro-F1 trung bình của 2 người val** cao nhất. Bằng nhau thì lấy mốc nhỏ hơn.
 
 | Kết quả cần lấy | Chọn theo |
 |---|---|
@@ -89,7 +89,8 @@ Mỗi lần train chạy đến mốc lớn nhất của lưới epoch và lưu 
 ## 5. Đầu ra
 
 **Lưu lại**
-- Dự đoán từng cửa sổ của người val và người test, ở mọi mốc epoch: `method, config, role (val/test), train_session, eval_session, target, eval_subject, seed, epoch, row, trial, label, p0, p1, p2, p3`.
+- Mọi cấu hình: ma trận nhầm lẫn và số clip bỏ phiếu đúng của từng người val, người test, ở mọi mốc epoch. Mọi chỉ số tính từ đây.
+- Cấu hình đã chốt (bật `--save`): dự đoán từng cửa sổ của người val và người test, ở các mốc epoch được chọn: `method, config, role (val/test), train_session, eval_session, target, eval_subject, seed, epoch, row, trial, label, p0, p1, p2, p3`.
 - Metadata mỗi lần chạy: khóa, siêu tham số, thời gian chạy, git commit, phiên bản thư viện.
 - Mạng đề xuất: trọng số và feature z trước lớp phân loại của mọi tập, kèm `row`, ở các mốc epoch được chọn.
 
@@ -113,18 +114,26 @@ Mỗi lần train chạy đến mốc lớn nhất của lưới epoch và lưu 
 
 Chỉ train trên 12 người, chưa adapt, chưa trộn sample.
 
-**EEG-1** (48.448 tham số)
+Ba bản encoder EEG, dropout 0.3 (chi tiết và lý do: `encoder_eeg.md`):
+
+**EEG-1, MLP** (48.448 tham số)
 ```
-310 → Dropout 0.2 → Linear 128 → LayerNorm → GELU → Dropout 0.5
+310 → Dropout 0.3 → Linear 128 → LayerNorm → GELU → Dropout 0.3
     → Linear 64 → LayerNorm → GELU → h_eeg (64)
 ```
-**EEG-2** (9.240 tham số)
+**EEG-2, lọc không gian** (9.240 tham số)
 ```
 310 → reshape (62 điện cực, 5 dải)
-    → Linear 5→16, dùng chung cho mọi điện cực                    → (62, 16)
+    → Linear 5→16 → GELU, dùng chung cho mọi điện cực             → (62, 16)
     → Linear 62→8 theo trục điện cực, dùng chung cho 16 đặc trưng → (8, 16)
-    → flatten 128 → LayerNorm → GELU → Dropout 0.5
+    → flatten 128 → LayerNorm → GELU → Dropout 0.3
     → Linear 64 → LayerNorm → GELU → h_eeg (64)
+```
+**EEG-3, attention** (12.960 tham số)
+```
+310 → reshape (62, 5) → Linear 5→32, dùng chung → (62, 32) + embedding học được cho từng điện cực
+    → 1 TransformerEncoderLayer (d_model 32, 4 đầu, feedforward 64, dropout 0.3, GELU, norm_first)
+    → trung bình 62 token → Dropout 0.3 → Linear 32→64 → LayerNorm → GELU → h_eeg (64)
 ```
 **EM** (6.464 tham số)
 ```
@@ -136,21 +145,20 @@ Chỉ train trên 12 người, chưa adapt, chưa trộn sample.
 [h_eeg, h_em] (128) → Linear 64 → LayerNorm → GELU → z (64) → Dropout 0.5 → Linear 4
 ```
 
-**Train, không dò:** cross-entropy, AdamW, lr 1e-3, weight decay 1e-2, batch 256, xáo trộn mỗi epoch, bỏ batch cuối nếu thiếu, không giảm lr. Lưới epoch: 5, 10, 20, 30, 40, 60, 80, 100.
+**Train, không dò:** cross-entropy, AdamW, lr 1e-3, weight decay 1e-2, batch 256, xáo trộn mỗi epoch, bỏ batch cuối nếu thiếu, không giảm lr. 100 epoch, chấm val sau mỗi epoch.
 
 **Mốc so sánh:** `LogisticRegression(C=1.0, penalty="l2", solver="lbfgs", max_iter=5000, random_state=0)` trên EEG, EM, EEG+EM, cùng dữ liệu train.
 
 **Thứ tự:**
 1. Logistic trên EEG, EM, EEG+EM: 45 lần mỗi loại.
-2. EEG-1, EEG-2, EM, mỗi nhánh gắn thêm `Dropout 0.5 → Linear 64→4`: seed 0, 45 lần mỗi bản. Chọn EEG-1 hay EEG-2 theo macro-F1 val trung bình ở mốc đã chọn. Lệch dưới 0.5 điểm thì chọn EEG-2 vì ít tham số hơn.
-3. Fusion: nhánh EEG đã chọn cùng EM, train từ đầu cả mạng, đủ 3 seed, 135 lần.
-4. **Báo cáo điểm val rồi dừng.** Dự đoán trên người test vẫn lưu, nhưng **chưa tính điểm test** cho đến khi có lệnh.
+2. Ba bản ghép EEG-1/2/3 + EM, train từ đầu cả mạng: đủ 3 seed, 135 lần mỗi bản.
+3. Mỗi lượt chọn epoch có macro-F1 val cao nhất trong 100 epoch (mục 4), rồi lấy điểm test ở đúng epoch đó.
+4. Báo cáo điểm test của mọi bản, so sánh ghép cặp trên 15 người. Chọn bản EEG theo điểm val ở epoch đã chọn.
 
 **Báo cáo gồm:**
 - Đường macro-F1 val theo epoch của từng bản, và phân bố các mốc epoch được chọn.
 - Bảng điểm val: logistic, từng nhánh, fusion; theo từng cặp ngày (train, val) và gộp.
 - Chênh lệch điểm val trung bình so với logistic cùng modality, không tính khoảng tin cậy.
-- Fusion cần không thua logistic EEG+EM và không thua nhánh đơn tốt nhất. Nếu thua thì nói rõ.
 - Kết quả của 7 kiểm tra ở mục 6.
 
 ## 8. Baseline (chờ lệnh)

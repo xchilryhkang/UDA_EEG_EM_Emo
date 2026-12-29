@@ -1,0 +1,12 @@
+# EEG-2 (spatial) with the EM encoder and the concatenation fusion, protocol v2 section 7.
+model: eeg_em
+model_args:
+  eeg: spatial
+
+train:
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+
+seeds: [0, 1, 2]

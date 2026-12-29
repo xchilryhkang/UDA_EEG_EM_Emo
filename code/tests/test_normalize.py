@@ -1,84 +1,54 @@
-"""Checks of the per-person z-score (protocol_v1.md section 4)."""
-from dataclasses import fields, replace
+"""Check 4 of protocol_v2.md section 6: statistics come from the same person and session only."""
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from src.dataloader.normalize import build_splits
-from src.dataloader.splits import RunKey, iter_keys, load_folds, split_rows
-
-FOLDS = load_folds()
-# Session 3 with target 15: the faulty clip 6 is a test clip in fold B, and an unlabelled training clip in A and C.
-# Target 1: person 15 is a source person.
-KEYS = [k for k in iter_keys(FOLDS, arms=("U", "S"), sessions=[3], targets=[1, 15], seeds=(0,))]
+from src.dataloader.normalize import normalize
 
 
-@pytest.fixture(scope="module")
-def runs(data):
-    rows = {k: split_rows(data, FOLDS, k) for k in KEYS}
-    return {k: (r, build_splits(data, r)) for k, r in rows.items()}
+def test_every_person_and_session_has_mean_0_and_sd_1(data, normalized):
+    assert np.isfinite(normalized.X_eeg).all() and np.isfinite(normalized.X_eye).all()
+    for person in range(1, 16):
+        for session in (1, 2, 3):
+            own = (data.subject == person) & (data.session == session)
+            for x in (normalized.X_eeg[own], normalized.X_eye[own & data.has_eye]):
+                assert np.abs(x.mean(0)).max() < 1e-3 and np.abs(x.std(0) - 1).max() < 1e-2
 
 
-def test_shapes_and_finite(data, runs):
-    for rows, splits in runs.values():
-        for name, s in splits.items():
-            assert s.X_eeg.shape == (len(rows[name]), 310) and s.X_eye.shape == (len(rows[name]), 31)
-            assert s.X_eeg.dtype == s.X_eye.dtype == np.float32
-            assert np.isfinite(s.X_eeg).all() and np.isfinite(s.X_eye).all()
-            assert np.array_equal(s.eye_mask, data.has_eye[rows[name]])
+# The user's table, for target 15, training session 1, validation session 2 and test session 3.
+@pytest.mark.parametrize("people, session", [(range(1, 13), 1), ((13, 14), 2), ((15,), 1), ((15,), 3)],
+                         ids=["train", "val", "target-adapt", "target-test"])
+def test_statistics_source(data, normalized, people, session):
+    for person in people:
+        own = (data.subject == person) & (data.session == session)
+        for raw, z, seen in ((data.X_eeg, normalized.X_eeg, own), (data.X_eye, normalized.X_eye, own & data.has_eye)):
+            ref = raw[seen].astype(np.float64)
+            assert np.allclose(z[seen], (raw[seen] - ref.mean(0)) / (ref.std(0) + 1e-6), atol=1e-4)
 
 
-def test_target_has_no_labels(data, runs):
-    for rows, splits in runs.values():
-        assert "y" not in {f.name for t in ("tgt_unl", "tgt_test") for f in fields(splits[t])}
-        assert np.array_equal(splits["src_train"].y, data.y[rows["src_train"]])
-
-
-def test_each_person_has_mean_0_and_sd_1(runs):
-    for _, splits in runs.values():
-        for name in ("src_train", "src_val", "tgt_unl"):
-            s = splits[name]
-            for person in np.unique(s.subject):
-                own = s.subject == person
-                for x in (s.X_eeg[own], s.X_eye[own & s.eye_mask]):
-                    assert np.abs(x.mean(0)).max() < 1e-3 and np.abs(x.std(0) - 1).max() < 1e-2
-
-
-def test_test_clips_do_not_influence_training_data(data):
-    """Corrupt the test windows of the target: the other sets must not change, and the test set must change by the
-    statistics of tgt_unl only."""
-    rows = split_rows(data, FOLDS, RunKey(3, 1, "A"))
+def test_other_people_and_sessions_have_no_influence(data, normalized):
+    """Corrupt person 15 in session 3: nothing else may change."""
+    hit = (data.subject == 15) & (data.session == 3)
     eeg, eye = data.X_eeg.copy(), data.X_eye.copy()
-    eeg[rows["tgt_test"]] += 1000
-    eye[rows["tgt_test"]] += 1000
-    before, after = build_splits(data, rows), build_splits(replace(data, X_eeg=eeg, X_eye=eye), rows)
-    for name in ("src_train", "src_val", "tgt_unl"):
-        assert np.array_equal(before[name].X_eeg, after[name].X_eeg)
-        assert np.array_equal(before[name].X_eye, after[name].X_eye)
-    shift = 1000 / (data.X_eeg[rows["tgt_unl"]].astype(np.float64).std(0) + 1e-6)
-    assert np.allclose(after["tgt_test"].X_eeg - before["tgt_test"].X_eeg, shift, rtol=1e-3)
+    eeg[hit] = eeg[hit] ** 2 + 1000
+    eye[hit] = eye[hit] ** 2 + 1000
+    after = normalize(replace(data, X_eeg=eeg, X_eye=eye))
+    assert np.array_equal(after.X_eeg[~hit], normalized.X_eeg[~hit])
+    assert np.array_equal(after.X_eye[~hit], normalized.X_eye[~hit])
+    assert not np.array_equal(after.X_eeg[hit], normalized.X_eeg[hit])
 
 
-def test_faulty_clip(data):
-    """Only the NaN cells become 0, the other eye values stay, and the windows are masked."""
-    rows = split_rows(data, FOLDS, RunKey(3, 15, "B"))
-    test = build_splits(data, rows)["tgt_test"]
-    bad = ~test.eye_mask
-    assert bad.sum() == 26 and set(test.trial[bad]) == {6}
-    was_nan = np.isnan(data.X_eye[rows["tgt_test"]][bad])
-    assert (was_nan.sum(1) == 8).all() and (test.X_eye[bad][was_nan] == 0).all()
-    assert (test.X_eye[bad][~was_nan] != 0).all()
+def test_only_missing_eye_cells_become_zero(data, normalized):
+    bad = ~data.has_eye
+    was_nan = np.isnan(data.X_eye[bad])
+    assert bad.sum() == 26 and (was_nan.sum(1) == 8).all()
+    assert (normalized.X_eye[bad][was_nan] == 0).all() and (normalized.X_eye[bad][~was_nan] != 0).all()
+    assert np.array_equal(normalized.has_eye, data.has_eye)
 
 
-def test_raw_data_is_unchanged(data, csmm_data, runs):
+def test_raw_data_stay_and_cannot_be_normalised_twice(data, normalized, csmm_data):
     assert np.array_equal(data.X_eeg, csmm_data.X_eeg)
     assert np.array_equal(data.X_eye, csmm_data.X_eye, equal_nan=True)
-
-
-def test_same_features_as_csmm(runs, csmm, csmm_data):
-    for k, (_, splits) in runs.items():
-        other = csmm.build_splits(csmm_data, csmm.RunKey("csmm", k.arm, "inductive", k.s_variant, k.session, k.target,
-                                                         k.test_fold, k.seed))
-        for name, theirs in zip(("src_train", "src_val", "tgt_unl", "tgt_test"), other):
-            for f in fields(splits[name]):
-                assert np.array_equal(getattr(splits[name], f.name), getattr(theirs, f.name)), (k, name, f.name)
+    with pytest.raises(ValueError):
+        normalize(normalized)

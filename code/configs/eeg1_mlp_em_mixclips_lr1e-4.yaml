@@ -1,0 +1,17 @@
+# Sample 2, option 1 (logs/progress.md, 2026-12-26), at lr 1e-4: as eeg1_mlp_em_lr1e-4.yaml (version A), trained on
+# averages of k windows with the same emotion from different clips and different persons, k in {1, 2, 4} at 4 : 6 : 1.
+model: eeg_em
+model_args:
+  eeg: mlp
+
+train:
+  lr: 1.0e-4
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+  mix:
+    mode: across_clips
+    ks: [1, 2, 4]
+    weights: [4, 6, 1]
+
+seeds: [0, 1, 2]

@@ -1,0 +1,11 @@
+# Eye-movement branch alone, lr 1e-4 as eeg1_mlp_em_lr1e-4.yaml; seed 0 only (single-modality nets for the cross-labelling shift, 2026-12-28).
+model: em_only
+model_args: {}
+
+train:
+  lr: 1.0e-4
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+
+seeds: [0]

@@ -1,0 +1,17 @@
+# Network G (user, 2026-12-27): as eeg1_mlp_em_lr1e-4.yaml (version A), trained only on averages of 6 of the 12
+# training persons at the same clip and window, 12 draws per window, so as many samples as A. No single-person sample.
+model: eeg_em
+model_args:
+  eeg: mlp
+
+train:
+  lr: 1.0e-4
+  weight_decay: 1.0e-2
+  batch_size: 256
+  epochs: 100  # validation is scored after every epoch
+  mix:
+    mode: same_clip
+    ks: [6]
+    weights: [1]
+
+seeds: [0, 1, 2]

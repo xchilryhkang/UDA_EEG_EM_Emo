@@ -1,0 +1,5 @@
+# Logistic regression on EEG and EM, the reference of protocol v2 section 7. No randomness: one seed, 45 runs.
+model: logistic
+model_args:
+  features: [X_eeg, X_eye]
+seeds: [0]
