@@ -327,3 +327,194 @@ Decisions and their reasons stay in `logs/decisions.md`; this file says what is 
 **Next**
 1. User runs both scripts on Kaggle, puts `hadua_align/` and `hadua_noalign/` into `code/outputs/`.
 2. Compute G_S, G_U and D as fixed.
+
+---
+
+## 2026-12-30: shared and personal emotion response per feature (user's design)
+
+**Done**
+- `code/scripts/check_beta.py` (30 s); output `code/outputs/analysis_beta/` (`summary.txt`, `sets.csv`, `features.csv`, `K.npz`). Plan and rules in `logs/decisions.md` before the run; formulas checked on made-up data.
+- Own / shared: EEG 0.327 / 0.255, eye 0.329 / 0.517. Pupil is mostly shared; gamma, delta, saccade mostly own. 61 features with shared near 0 and own large, many at the frontal pole and in gamma.
+
+**Open**
+- Own = different pattern or only different strength: not separated. Whether the frontal-pole and gamma part is ocular or muscle activity: not tested.
+- HADUA with / without alignment: waiting for the Kaggle outputs.
+- Not committed: `check_beta.py`, logs.
+
+---
+
+## 2026-12-30, later: own response from network A's guesses (user's design)
+
+**Done**
+- `code/scripts/check_beta_guess.py` (2 min); output `code/outputs/analysis_beta_guess/` (`summary.txt`, `per_person.csv`, `guesses.npz` = clip guesses of A on validation persons, reusable).
+- Without labels, A's guesses recover about 40% of the own part (EEG 0.40 [0.20, 0.57], eye 0.40 [0.16, 0.67]), 51% / 45% with the 12 most confident clips; the shared part is recovered about fully.
+
+**Open**
+- Persons with low accuracy seem to get little (ratio about 0.17-0.19 against 0.63-0.69): exploratory, 7 against 7 persons.
+- Not measured: whether using the recovered part raises recognition. Earlier label-free shifts did not (2026-12-28).
+- Not committed: `check_beta.py`, `check_beta_guess.py`, logs.
+
+---
+
+## 2026-12-30, later: bending a person's table to the group template (user's design)
+
+**Done**
+- `code/scripts/check_beta_shape.py` (1 min); output `code/outputs/analysis_beta_shape/`. Orthogonal Procrustes per band / eye group, two uses of the rotation.
+- Bending lowers the correlation with the person's own table on another day (EEG 0.469 -> 0.354, eye 0.590 -> 0.470) and removes most of the own part; no set passes.
+
+**Open**
+- Same question with noisy tables from A's guesses (not tested).
+- Not committed: `check_beta.py`, `check_beta_guess.py`, `check_beta_shape.py`, logs.
+
+---
+
+## 2026-12-30, later: mixing the own part into the shared table (user's design)
+
+**Done**
+- `code/scripts/check_beta_mix.py` (35 s); output `code/outputs/analysis_beta_mix/`. Nearest row by cosine on day t; a chosen on the training persons.
+- Macro-F1: shared 52.0, + own true 64.3 (+12.3), + own from A's guesses 55.8 (+3.8), + other person's 53.1 (+1.1, not significant). Network A 60.7.
+
+**Open**
+- The guessed own part helps the nearest-row classifier, not yet A. Next candidate: add the table score to A's own prediction on day t.
+- Not committed: `check_beta.py`, `check_beta_guess.py`, `check_beta_shape.py`, `check_beta_mix.py`, logs.
+
+---
+
+## 2026-12-30, later: table reader added to network A (user's design)
+
+**Done**
+- `code/scripts/check_beta_add.py` (16 s); output `code/outputs/analysis_beta_add/` (`grid.npz` = scores for every w and a).
+- Macro-F1: A 60.7; + shared 61.2; + shared + own guessed 62.0 (+1.29 [+0.71, +1.88]); other person's guess 61.2; own true labels 70.5. (2) - (1) +0.83 [+0.05, +1.58].
+
+**Open**
+- Gain is small (13% of the ceiling). What limits it is the quality of the guesses. Candidates: a second round (redo the table from the improved scores), then confirmation on unused data.
+- Not committed: five `check_beta*.py` scripts, logs.
+
+---
+
+## 2026-12-30, later: two linear encoders (user's design)
+
+**Done**
+- `code/scripts/train_two_encoders.py` (90 s for three learning rates at once, GPU); output `code/outputs/two_encoders/`.
+- Macro-F1: full 53.0, no personal branch 53.9, personal weights fixed 52.6, network A 60.7. a - b -0.99 [-2.60, +0.75], a - c +0.34 [-0.14, +0.80]: the personal branch does not help in this form, at any of the three learning rates.
+
+**Open**
+- Not tested: the same personal branch on top of network A's encoders or guesses.
+- Not committed: `check_beta*.py` (5), `train_two_encoders.py`, logs.
+
+---
+
+## 2026-12-30, later: networks that compare two clips of one person (user's design)
+
+**Done**
+- `code/scripts/train_pairs.py` (20 s for three learning rates at once, GPU); output `code/outputs/pairs/`.
+- Pair AUC on unseen clips: raw cosine 75.97, 10 group weights 76.68 (+0.71 [+0.24, +1.19]), small encoder 76.82 (+0.85 [-0.24, +1.98]). The encoder remembers clip pairs (+2.99 [+2.15, +3.88] more gain on seen clips).
+
+**Open**
+- Not tested: whether the 10 weights improve pooling or the reader added to A.
+- Not committed: `check_beta*.py` (5), `train_two_encoders.py`, `train_pairs.py`, logs.
+
+---
+
+## 2026-12-30, later: HADUA with and without alignment, analysed (user's design)
+
+**Done**
+- Kaggle weights in `code/baselines/HADUA/*.zip` (not in git). `code/scripts/extract_hadua.py` (25 s) -> `clips.npz`; `code/scripts/check_hadua_align.py` (2 min) -> `code/outputs/analysis_hadua/summary.txt`.
+- Alignment gains +6.5 macro-F1 on seen clips and +2.9 on unseen ones (difference +3.6 [+2.0, +5.2]). On unseen clips simple label balancing gives +1.5 of the +2.5 clip-level gain; on seen clips only +1.8 of +6.7.
+- Alignment does not measurably remove personal information; the network does (per-person logistic 70.7 on x, 55.5 / 54.4 on the features). Clips broken by alignment have neighbours of the same person that mostly carry the right emotion.
+
+**Open**
+- Not committed: `check_beta*.py` (5), `train_two_encoders.py`, `train_pairs.py`, `extract_hadua.py`, `check_hadua_align.py`, logs.
+
+---
+
+## 2026-12-30, later: where information is lost, and the neighbours' guesses (user's design)
+
+**Done**
+- `code/scripts/check_info_loss.py` (2.5 min) -> `code/outputs/analysis_hadua/info_loss.txt`.
+- Per-person logistic: x 70.7, HADUA untrained 63.2, trained 55.5 / 54.4, network A untrained 60.0, trained 65.4. HADUA's training removes information about the person, A's training does not.
+- Clips HADUA gets wrong in both versions: the 3 most similar clips are guessed as the same wrong emotion (32-34%) as often as the true one (34-37%). Clips broken by alignment: the neighbours' guesses favour the true emotion (42 against 30%).
+
+**Open**
+- Idea, not tested: accept a change made by alignment only if the guesses of the neighbours support it.
+- Not committed: `check_beta*.py` (5), `train_two_encoders.py`, `train_pairs.py`, `extract_hadua.py`, `check_hadua_align.py`, `check_info_loss.py`, logs.
+
+---
+
+## 2026-12-30, later: choosing between HADUA with and without alignment (user's design)
+
+**Done**
+- `code/scripts/check_choose.py` (8 s) -> `code/outputs/analysis_hadua/choose.txt`.
+- Macro-F1: with alignment 62.1, mean probability 62.8, three most similar clips 63.2 (+1.10 [+0.49, +1.73]), three random clips 59.9, ceiling 71.7. Similar - averaging +0.38 [-0.17, +0.97].
+
+**Open**
+- Label-free uses of the person's own clips all end near +1 macro-F1 (three designs). Decision for the user: a few labelled clips per person, or confirmation on another data set.
+- Not committed: `check_beta*.py` (5), `train_two_encoders.py`, `train_pairs.py`, `extract_hadua.py`, `check_hadua_align.py`, `check_info_loss.py`, `check_choose.py`, logs.
+
+---
+
+## 2026-12-30, late: rough semi-supervised method (user's design)
+
+**Done**
+- `code/scripts/check_semi.py` (pair model retrained as in `train_pairs.py`, with its bias); output `code/outputs/analysis_semi/`.
+- Clip macro-F1 on 20 unseen clips: A 60.1, labelled shift 61.1, pair cost 63.6, both 63.6, shuffled pairs 60.3, balanced 66.8 (reference).
+- Rule met (d - b +2.47, d - shuffled +3.25), but the gain comes from the pair cost alone (d - c -0.08); the labelled shift adds nothing.
+
+**Open**
+- User decides: drop the shift term, or make it useful; whether a balance prior is allowed in the method.
+
+---
+
+## 2026-12-30, late: semi additions (user's design)
+
+**Done**
+- `code/scripts/check_semi2.py` (shares `prepare`, `solve` with `check_semi.py`); output `code/outputs/analysis_semi2/`.
+- c - c0 (pinning 4 clips) +1.90; wider shift grid: d - b +3.06, d still equals c; HADUA 62.4 -> 64.4 with the pair cost (+2.0, 13/15), 67.9 with balancing.
+
+**Open**
+- The shift term is dead at every setting; the pair cost with anchors is the working part, on A and on HADUA. User decides the next step.
+- Not committed: check_semi.py, check_semi2.py, logs (and earlier check_beta*.py etc. from other sessions).
+
+---
+
+## 2026-12-30, late: c with group graphs and personal S (user's design)
+
+**Done**
+- `code/scripts/check_semi3.py` (setup of `check_semi.py` gained `extra=True`); output `code/outputs/analysis_semi3/`.
+- Pre-check: a person's S is stable across days (1.06-1.26 times closer than another person's).
+- vs c: groups -2.98, persons +0.33 (11/15; +0.67 over shuffled pi), both -2.32.
+
+**Open**
+- Groups would need learned weights (as in the pair model), not equal ones. Personal S helps little; next step is the user's.
+- Not committed: check_semi*.py, logs.
+
+---
+
+## 2026-12-30, afternoon: c-learn and the "align" experiment part 1
+
+**Done**
+- `crossfit_a.py` (540 nets, A's guesses for training persons), `check_semi_learn.py`: c-learn ~ c-persons; own true S ceiling only +0.56 over c.
+- `check_align.py` part 1 (seed 0): fine-tuning A with 16 + 4 true labels gives +7.4 hidden-clip macro-F1 over baseline 0; alignment costs (position, shape) add ~0 over teach only.
+
+**Open**
+- Part 2 (real, 4 pins, T from c) and the self-guess control: not run; the user decides (gate passed, but align = teach).
+- Grid edge: lambda1 1 and 20 epochs best.
+- Not committed: check_semi*.py, crossfit_a.py, check_align.py, logs.
+
+---
+
+## 2026-12-31: protocol v3 and HADUA under it
+
+**Done**
+- Protocol v3 (user): source 14 persons x 2 days, no validation, last epoch, clip macro-F1, 5 seeds, SEED-V as the final check. v2 is in `code/protocols/archive/`.
+- HADUA compared with its paper: loss and architecture agree; the classifier is untrained and the attention weights are always 1 (`code/baselines/HADUA/DEVIATIONS.md`).
+- `run_seed4.py` rewritten for v3, classifier trained at 5e-3, `--seen` = original one-day setup; `PROTOCOL.md` added, upstream README merged into `DEVIATIONS.md`. 5 tests pass.
+
+**Next**
+- Kaggle: classifier trained against untrained, seed 0, 2 x 45 runs (cell in `DEVIATIONS.md`, rule in `logs/decisions.md`). Then seeds 1-4 of the trained version.
+
+**Watch out**
+- `src/dataloader/splits.py` still looks for `protocols/splits_v2.json`: `load_splits()` fails, and with it training, evaluation and most `check_*.py` scripts. `src` has no v3 split yet.
+- Open: how network A chooses its epoch without a validation set; the "target statistics" table of v3.
+- `code/baselines/HADUA/paper/` holds an IEEE PDF and is not ignored: do not add it to the public repository.
+- Not committed: `check_*.py`, `crossfit_a.py`, `extract_hadua.py`, `train_pairs.py`, `train_two_encoders.py`.

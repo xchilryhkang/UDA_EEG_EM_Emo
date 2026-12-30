@@ -1,19 +1,18 @@
-"""HADUA on SEED-IV, cross-day protocol (DEVIATIONS.md). One command runs everything, resumes, and writes the summary.
+"""HADUA on SEED-IV under protocol v3 (PROTOCOL.md). One command runs everything, resumes, and writes the summary.
 
-  python run_seed4.py                          # all runs, then summary
+  python run_seed4.py                          # 225 runs (15 persons x 3 days x seeds 0-4), then the summary
   python run_seed4.py --data /kaggle/input/x  # folder with seed4_features.npz and seed4_meta.csv
   python run_seed4.py --summary               # summary of the finished runs only
 
-Run: source = the 14 other persons on day i (labelled), target = person k on day j (unlabelled, all its windows,
-transductive as in the paper), fixed 200 epochs, final epoch scored, no validation. Arm U: j != i (main result).
-Arm S: j = i, the target watched the same clips as the source: S - U measures how much the score rests on clip
-identity. Shortcut outputs per run: clip retrieval from source clip prototypes (fused features and raw input).
---no-align: the MMD and CMMD losses are 0, all else equal (the target still passes through the network, so BatchNorm
-sees it, and the random draws are the same). On Kaggle: kaggle_align.py and kaggle_noalign.py.
+Run (k, j, seed): source = the 14 other persons on the two other days, labelled; target = person k on day j, unlabelled,
+used to adapt and then scored. Fixed 200 epochs, last epoch scored, no validation.
+--no-align: the MMD and CMMD losses are 0, all else equal ("no alignment loss", not "no adaptation").
+--seen: analysis only, the original setup within one day: source = the 14 other persons on day j, target = person k on
+the same day (clips the source has seen); 45 runs, seed 0.
+On Kaggle: see DEVIATIONS.md. Runs before 2026-12-31 (one source day, arms U and S): this file at commit 967c315.
 """
 import argparse
 import json
-import os
 import random
 import sys
 import time
@@ -29,14 +28,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import SDA_DDA_3  # noqa: E402
 import seed4_data  # noqa: E402
-from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score  # noqa: E402
+from sklearn.metrics import confusion_matrix, f1_score  # noqa: E402
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-N_CLASS, EEG_DIM = 4, 310
-# the paper's reference configuration (README): Adam, batch 128, 200 epochs, lr 5e-3 backbone / 5e-2 attention
-DEFAULTS = dict(epochs=200, batch=128, lr=0.05, weight_decay=1e-3, heads=16, hidden=128, classifier_lr=0.0)
-# classifier_lr: multiple of lr for the classifier. 0 = not trained, as published (DEVIATIONS.md): with x1 (5e-2) the
-# source loss stays at ln 4 and every target window gets one class; x0.1 also trains
+N_CLASS, EEG_DIM, EVERY = 4, 310, 10  # EVERY: epochs between saved predictions
+# classifier_lr: multiple of lr. 0.1 = 5e-3, the encoders' lr. The published code leaves the classifier untrained (0).
+DEFAULTS = dict(epochs=200, batch=128, lr=0.05, weight_decay=1e-3, heads=16, hidden=128, classifier_lr=0.1)
 
 
 def setup_seed(seed):
@@ -44,8 +41,8 @@ def setup_seed(seed):
     torch.backends.cudnn.benchmark, torch.backends.cudnn.deterministic = False, True
 
 
-def rows(d, persons, session):
-    return np.flatnonzero(np.isin(d["subject"], persons) & (d["session"] == session))
+def rows(d, persons, days):
+    return np.flatnonzero(np.isin(d["subject"], persons) & np.isin(d["session"], days))
 
 
 def x_of(d, r):
@@ -64,94 +61,68 @@ def forward_eval(model, x):
     return torch.cat([o[0] for o in out]), torch.cat([o[1] for o in out]).numpy()
 
 
-def scores(y, prob):
-    pred = prob.argmax(1)
-    return {"acc": float((pred == y).mean() * 100), "macro_f1": float(f1_score(y, pred, average="macro") * 100),
-            "auc": float(roc_auc_score(y, prob, multi_class="ovr") * 100)}
+def split(d, k, j, seen=False):
+    """Rows of the source and of the target, checked (protocol v3, section 10)."""
+    days = [j] if seen else [s for s in (1, 2, 3) if s != j]
+    src, tgt = rows(d, [p for p in range(1, 16) if p != k], days), rows(d, [k], j)
+    clips = lambda r: len(np.unique(np.stack([d["subject"][r], d["session"][r], d["trial"][r]]), axis=1).T)
+    assert clips(src) == 14 * len(days) * 24 and clips(tgt) == 24
+    assert k not in d["subject"][src] and (j in d["session"][src]) == seen
+    return src, tgt
 
 
-def clip_means(v, trial):
-    clips = np.unique(trial)
-    return clips, np.stack([v[trial == c].mean(0) for c in clips])
-
-
-def retrieval(src_v, src_trial, src_y, tgt_v, tgt_trial, tgt_y, same_clips):
-    """Nearest source clip prototype (cosine) of each target clip mean. emotion: its label is the target's.
-    If the clips are the same (arm S): clip = it is the target's own clip (chance 1/24); clip_within = the same,
-    among the 6 prototypes of the target's emotion (chance 1/6), i.e. clip identity beyond emotion."""
-    sc, sp = clip_means(src_v, src_trial)
-    tc, tp = clip_means(tgt_v, tgt_trial)
-    s_lab = np.array([src_y[src_trial == c][0] for c in sc])
-    t_lab = np.array([tgt_y[tgt_trial == c][0] for c in tc])
-    unit = lambda a: (a - a.mean(0)) / np.linalg.norm(a - a.mean(0), axis=1, keepdims=True)
-    sim = unit(tp) @ unit(sp).T
-    out = {"emotion": float((s_lab[sim.argmax(1)] == t_lab).mean() * 100)}
-    if same_clips:
-        out["clip"] = float((sc[sim.argmax(1)] == tc).mean() * 100)
-        within = np.where(s_lab[None] == t_lab[:, None], sim, -np.inf)
-        out["clip_within"] = float((sc[within.argmax(1)] == tc).mean() * 100)
-    return out
-
-
-def run_one(d, k, i, j, seed, a, out_dir):
+def train(xs, ys, xt, seed, a):
+    """Trains on the labelled source and the unlabelled target. Returns the model, the epochs, the target logits at
+    each of them (epochs, windows, 4) and the mean losses (clf, mmd, cmmd) of those epochs."""
     setup_seed(seed)
-    src, tgt = rows(d, [p for p in range(1, 16) if p != k], i), rows(d, [k], j)
-    xs, xt = x_of(d, src), x_of(d, tgt)
-    ys = F.one_hot(torch.from_numpy(d["y"][src]), N_CLASS).float()
-    src_loader = DataLoader(TensorDataset(xs, ys), a.batch, shuffle=True, drop_last=True)
-    tgt_loader = DataLoader(TensorDataset(xt), a.batch, shuffle=True, drop_last=True)  # no target labels
-    model = SDA_DDA_3.Transfer_Net(N_CLASS, transfer_loss="mmd", base_net="CFE", base_net_eye="CFE_eye",
-                                   num_hiddens=a.hidden, num_heads=a.heads, eye_in_dim=xt.shape[1] - EEG_DIM).to(DEVICE)
-    m = model
+    src_loader = DataLoader(TensorDataset(xs, F.one_hot(ys, N_CLASS).float()), a.batch, shuffle=True, drop_last=True)
+    tgt_loader = DataLoader(TensorDataset(xt), a.batch, shuffle=True, drop_last=True)
+    m = SDA_DDA_3.Transfer_Net(N_CLASS, transfer_loss="mmd", base_net="CFE", base_net_eye="CFE_eye",
+                               num_hiddens=a.hidden, num_heads=a.heads, eye_in_dim=xt.shape[1] - EEG_DIM).to(DEVICE)
     if a.no_align:
         zero = torch.zeros((), device=DEVICE)
-        model.adapt_loss = SDA_DDA_3.cmmd_5.cmmd = lambda *_: zero
-    opt = torch.optim.Adam([{"params": m.base_network.parameters(), "lr": a.lr * 0.1},
-                            {"params": m.base_network_eye.parameters(), "lr": a.lr * 0.1},
-                            {"params": m.self_attention_eeg.parameters(), "lr": a.lr},
-                            {"params": m.self_attention_eye.parameters(), "lr": a.lr},
-                            {"params": m.cross_attention.parameters(), "lr": a.lr},
-                            *([{"params": m.classifier.parameters(), "lr": a.lr * a.classifier_lr}] if a.classifier_lr else [])],
-                           lr=a.lr, weight_decay=a.weight_decay)  # classifier: missing in main_.py (0 = as published)
-    yt = d["y"][tgt]
-    curve, t0 = [], time.time()
+        m.adapt_loss = SDA_DDA_3.cmmd_5.cmmd = lambda *_: zero
+    lrs = {m.base_network: 0.1, m.base_network_eye: 0.1, m.self_attention_eeg: 1, m.self_attention_eye: 1,
+           m.cross_attention: 1, **({m.classifier: a.classifier_lr} if a.classifier_lr else {})}
+    opt = torch.optim.Adam([{"params": p.parameters(), "lr": a.lr * f} for p, f in lrs.items()], weight_decay=a.weight_decay)
+    epochs, logits, curve = [], [], []
     for e in range(a.epochs):
-        model.train()
+        m.train()
         losses = []
         for (xb, yb), (xtb,) in zip(src_loader, tgt_loader):  # min(len) batches per epoch, as in main_.py
-            xb, yb, xtb = xb.to(DEVICE), yb.to(DEVICE), xtb.to(DEVICE)
-            pred, transfer, cmmd = model(e, xb, xtb, yb)
-            clf = F.cross_entropy(pred, yb)
-            loss = clf + transfer + cmmd
-            opt.zero_grad(), loss.backward(), opt.step()
-            losses.append([clf.item(), transfer.item(), cmmd.item()])
-        if (e + 1) % a.log_every == 0 or e + 1 == a.epochs:  # logged only, never used to choose anything
-            logits, _ = forward_eval(model, xt)
-            st = model.match_weighting.get_stats(e)
-            curve.append({"epoch": e + 1, **dict(zip(("clf", "mmd", "cmmd"), np.mean(losses, 0).round(5).tolist())),
-                          **scores(yt, logits.softmax(1).numpy()), "ema_mu": st["mu"], "ema_class_dist": st["class_dist"]})
-    logits, ft = forward_eval(model, xt)
-    prob = logits.softmax(1).numpy()
-    _, fs = forward_eval(model, xs)
-    pred, trial = prob.argmax(1), d["trial"][tgt]
+            pred, mmd, cmmd = m(e, xb.to(DEVICE), xtb.to(DEVICE), yb.to(DEVICE))
+            clf = F.cross_entropy(pred, yb.to(DEVICE))
+            opt.zero_grad(), (clf + mmd + cmmd).backward(), opt.step()
+            losses.append(torch.stack([clf, mmd, cmmd]).detach())
+        if (e + 1) % EVERY == 0 or e + 1 == a.epochs:
+            epochs.append(e + 1), logits.append(forward_eval(m, xt)[0].numpy())
+            curve.append(torch.stack(losses).mean(0).cpu().numpy().round(5).tolist())
+    return m, epochs, np.stack(logits), curve
+
+
+def scores(logits, y, trial):
+    """Clip: mean log probability of its windows. Window scores beside it."""
+    logp = torch.from_numpy(logits).log_softmax(1).numpy()
     clips = np.unique(trial)
-    vote = np.array([np.bincount(pred[trial == c], minlength=N_CLASS).argmax() for c in clips])
-    clip_y = np.array([yt[trial == c][0] for c in clips])
-    same = i == j
-    raw_s, raw_t = xs.numpy(), xt.numpy()
-    rec = {"target": k, "train_session": i, "test_session": j, "arm": "S" if same else "U", "seed": seed,
-           **scores(yt, prob), "f1_per_class": (f1_score(yt, pred, average=None, labels=range(N_CLASS)) * 100).round(2).tolist(),
-           "confusion": confusion_matrix(yt, pred, labels=range(N_CLASS)).tolist(),
-           "clip_vote_acc": float((vote == clip_y).mean() * 100),
-           "clip_consistency": float(np.mean([(pred[trial == c] == v).mean() for c, v in zip(clips, vote)]) * 100),
-           **{f"ret_fused_{key}": v for key, v in retrieval(fs, d["trial"][src], d["y"][src], ft, trial, yt, same).items()},
-           **{f"ret_input_{key}": v for key, v in retrieval(raw_s, d["trial"][src], d["y"][src], raw_t, trial, yt, same).items()},
-           "seconds": round(time.time() - t0, 1), "curve": curve, "config": vars(a) | {"data": str(a.data)}}
-    name = f"t{k:02d}_i{i}_j{j}_seed{seed}"
-    np.savez_compressed(out_dir / "preds" / f"{name}.npz", row=tgt, prob=prob.astype(np.float16))
+    cy, cp = np.array([y[trial == c][0] for c in clips]), np.array([logp[trial == c].mean(0).argmax() for c in clips])
+    f1 = lambda t, p: float(f1_score(t, p, average="macro", labels=range(N_CLASS), zero_division=0) * 100)
+    wp = logp.argmax(1)
+    return {"clip_f1": f1(cy, cp), "clip_acc": float((cy == cp).mean() * 100), "win_f1": f1(y, wp),
+            "win_acc": float((y == wp).mean() * 100), "clip_confusion": confusion_matrix(cy, cp, labels=range(N_CLASS)).tolist()}
+
+
+def run_one(d, k, j, seed, a, out_dir):
+    t0 = time.time()
+    src, tgt = split(d, k, j, a.seen)
+    model, epochs, logits, curve = train(x_of(d, src), torch.from_numpy(d["y"][src]), x_of(d, tgt), seed, a)
+    y, trial = d["y"][tgt], d["trial"][tgt]  # target labels: only here, after training
+    name = f"k{k:02d}_j{j}_seed{seed}"
+    np.savez_compressed(out_dir / "preds" / f"{name}.npz", row=tgt, epochs=epochs, logits=logits)
     if a.save_model:
         torch.save({n: v.cpu() for n, v in model.state_dict().items()}, out_dir / "models" / f"{name}.pt")
-    return rec
+    return {"target": k, "test_day": j, "seed": seed, **scores(logits[-1], y, trial),
+            "epochs": epochs, "clip_f1_curve": [scores(l, y, trial)["clip_f1"] for l in logits], "loss_curve": curve,
+            "seconds": round(time.time() - t0, 1), "config": vars(a) | {"data": str(a.data)}}
 
 
 def pack(out_dir):
@@ -167,66 +138,49 @@ def pack(out_dir):
             folder.rmdir()
 
 
-def bootstrap(x, n=10000):
-    x = np.asarray(x, float)
-    m = x[np.random.default_rng(0).integers(0, len(x), (n, len(x)))].mean(1)
-    return np.percentile(m, [2.5, 97.5])
-
-
 def summary(out_dir):
     import pandas as pd
-    from scipy.stats import wilcoxon
     recs = [json.loads(l) for l in (out_dir / "runs.jsonl").read_text().splitlines() if l.strip()]
-    t = pd.DataFrame(recs)
-    cols = [c for c in ["acc", "macro_f1", "auc", "clip_vote_acc", "clip_consistency", "ret_fused_emotion",
-                        "ret_input_emotion", "ret_fused_clip", "ret_input_clip", "ret_fused_clip_within",
-                        "ret_input_clip_within"] if c in t]
-    person = t.groupby(["arm", "target"])[cols].mean()
+    t, c = pd.DataFrame(recs), recs[0]["config"]
+    t["oracle_clip_f1"] = t["clip_f1_curve"].map(max)
+    cols = ["clip_f1", "clip_acc", "win_f1", "win_acc", "oracle_clip_f1"]
+    person = t.groupby("target")[cols].mean()
     person.to_csv(out_dir / "per_person.csv")
-    t.drop(columns=["curve", "config", "confusion", "f1_per_class"]).to_csv(out_dir / "per_run.csv", index=False)
-    align = "no alignment" if recs[0]["config"].get("no_align") else "with alignment"
-    lines = [f"HADUA ({align}), SEED-IV cross-day, final epoch of {recs[0]['config']['epochs']}, {len(t)} runs; mean over "
-             "(day pair, seed) per person, then over persons [95% bootstrap over persons]; chance: emotion 25,"
-             " clip 4.2, clip_within 16.7"]
-    for arm in ("U", "S"):
-        if arm not in person.index.get_level_values(0):
-            continue
-        p = person.loc[arm]
-        lines.append(f"arm {arm} ({'target day != source day' if arm == 'U' else 'same day, same clips'}), n = {len(p)} persons")
-        for c in cols:
-            if p[c].notna().any():
-                lo, hi = bootstrap(p[c].dropna())
-                lines.append(f"  {c:24s} {p[c].mean():6.2f} [{lo:6.2f}, {hi:6.2f}]")
-    if {"U", "S"} <= set(person.index.get_level_values(0)):
-        both = person.loc["S"].index.intersection(person.loc["U"].index)
-        lines.append(f"S - U (clip-identity inflation), n = {len(both)} persons")
-        for c in ["acc", "macro_f1", "auc", "clip_vote_acc", "ret_fused_emotion", "ret_input_emotion"]:
-            diff = person.loc["S"].loc[both, c] - person.loc["U"].loc[both, c]
-            lo, hi = bootstrap(diff)
-            p_val = wilcoxon(diff).pvalue if len(diff) > 5 and diff.abs().sum() > 0 else float("nan")
-            lines.append(f"  {c:24s} {diff.mean():+6.2f} [{lo:+6.2f}, {hi:+6.2f}], Wilcoxon p = {p_val:.4f}")
-    text = "\n".join(lines)
-    (out_dir / "summary.txt").write_text(text + "\n", encoding="utf-8")
-    print(text)
+    t[["target", "test_day", "seed", *cols, "seconds"]].to_csv(out_dir / "per_run.csv", index=False)
+    boot = person.to_numpy()[np.random.default_rng(0).integers(0, len(person), (10000, len(person)))].mean(1)
+    lo, hi = np.percentile(boot, [2.5, 97.5], axis=0)
+    lines = [f"HADUA ({'no alignment loss' if c['no_align'] else 'with alignment'}{', SEEN clips, analysis only' if c['seen'] else ''}),"
+             f" protocol v3, epoch {c['epochs']}, {len(t)} runs, {len(person)} persons, seeds {sorted(t['seed'].unique().tolist())};"
+             " mean over (day, seed) per person, then mean +- SD over persons [95% bootstrap over persons]"]
+    lines += [f"  {n:15s} {person[n].mean():6.2f} +- {person[n].std():5.2f} [{lo[i]:6.2f}, {hi[i]:6.2f}]"
+              + ("  (best epoch of each run by target score: never in the main table)" if n.startswith("oracle") else "")
+              for i, n in enumerate(cols)]
+    (out_dir / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
 
 
-if __name__ == "__main__":
+def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=None, help="folder with seed4_features.npz (default: search)")
-    ap.add_argument("--out", default=None, help="default: hadua_seed4 (hadua_noalign with --no-align) in /kaggle/working or code/outputs")
+    ap.add_argument("--out", default=None, help="default: hadua_v3[_noalign][_seen] in /kaggle/working or code/outputs")
     ap.add_argument("--targets", nargs="+", type=int, default=list(range(1, 16)))
-    ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
-    ap.add_argument("--arms", nargs="+", default=["U", "S"], choices=["U", "S"])
-    ap.add_argument("--log-every", type=int, default=10, help="epochs between logged target scores (never used to choose)")
+    ap.add_argument("--days", nargs="+", type=int, default=[1, 2, 3])
+    ap.add_argument("--seeds", nargs="+", type=int, default=None, help="default: 0 1 2 3 4 (with --seen: 0)")
     ap.add_argument("--no-align", action="store_true", help="MMD and CMMD losses off")
+    ap.add_argument("--seen", action="store_true", help="analysis: source and target on the same day j")
     ap.add_argument("--save-model", action="store_true", help="final weights of every run in models/")
     ap.add_argument("--pack", action="store_true", help="at the end, preds/ and models/ become one zip each")
     ap.add_argument("--summary", action="store_true", help="only summarise finished runs")
     for k, v in DEFAULTS.items():
         ap.add_argument(f"--{k.replace('_', '-')}", type=type(v), default=v)
-    a = ap.parse_args()
+    return ap
+
+
+if __name__ == "__main__":
+    a = parser().parse_args()
+    a.seeds = a.seeds or ([0] if a.seen else [0, 1, 2, 3, 4])
     base = Path("/kaggle/working") if Path("/kaggle/working").exists() else HERE.parents[1] / "outputs"
-    out = Path(a.out or base / ("hadua_noalign" if a.no_align else "hadua_seed4"))
+    out = Path(a.out or base / f"hadua_v3{'_noalign' * a.no_align}{'_seen' * a.seen}")
     if not a.summary:
         for folder in ("preds", "models") if a.save_model else ("preds",):
             (out / folder).mkdir(parents=True, exist_ok=True)
@@ -234,18 +188,17 @@ if __name__ == "__main__":
         a.data = str(seed4_data.find_data(a.data))
         log = out / "runs.jsonl"
         old = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
-        if any(r["config"].get("no_align", False) != a.no_align for r in old):
-            sys.exit(f"{out} holds runs of the other version (with / without alignment): use another --out")
-        done = {(r["target"], r["train_session"], r["test_session"], r["seed"]) for r in old}
-        todo = [(k, i, j, s) for s in a.seeds for i in (1, 2, 3) for j in (1, 2, 3) for k in a.targets
-                if ("S" if i == j else "U") in a.arms and (k, i, j, s) not in done]
+        if any(r["config"].get(key) != getattr(a, key) for r in old for key in ("no_align", "seen", *DEFAULTS)):
+            sys.exit(f"{out} holds runs with other settings: use another --out")
+        done = {(r["target"], r["test_day"], r["seed"]) for r in old}
+        todo = [key for s in a.seeds for j in a.days for k in a.targets if (key := (k, j, s)) not in done]
         print(f"{len(todo)} runs to do, {len(done)} done, device {DEVICE}, output {out}", flush=True)
         for n, key in enumerate(todo, 1):
             rec = run_one(d, *key, a, out)
             with log.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
-            print(f"[{n}/{len(todo)}] target {key[0]:2d} day {key[1]}->{key[2]} seed {key[3]}: acc {rec['acc']:.2f}"
-                  f" macro-F1 {rec['macro_f1']:.2f}  {rec['seconds']}s", flush=True)
+            print(f"[{n}/{len(todo)}] k {key[0]:2d} j {key[1]} seed {key[2]}: clip macro-F1 {rec['clip_f1']:.2f}"
+                  f"  {rec['seconds']}s", flush=True)
         if a.pack:
             pack(out)
     summary(out)
