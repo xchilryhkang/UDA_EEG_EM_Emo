@@ -1,4 +1,4 @@
-"""Checks of protocol v3, section 10, for the HADUA runner (2 epochs, small and fast)."""
+"""Checks of the HADUA runner (2 epochs, small and fast)."""
 import json
 import sys
 from pathlib import Path

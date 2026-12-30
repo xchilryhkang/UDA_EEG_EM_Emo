@@ -1,4 +1,4 @@
-"""HADUA on SEED-IV under protocol v3 (PROTOCOL.md). One command runs everything, resumes, and writes the summary.
+"""HADUA on SEED-IV (protocol: PROTOCOL.md). One command runs everything, resumes, and writes the summary.
 
   python run_seed4.py                          # 225 runs (15 persons x 3 days x seeds 0-4), then the summary
   python run_seed4.py --data /kaggle/input/x  # folder with seed4_features.npz and seed4_meta.csv
@@ -9,7 +9,7 @@ used to adapt and then scored. Fixed 200 epochs, last epoch scored, no validatio
 --no-align: the MMD and CMMD losses are 0, all else equal ("no alignment loss", not "no adaptation").
 --seen: analysis only, the original setup within one day: source = the 14 other persons on day j, target = person k on
 the same day (clips the source has seen); 45 runs, seed 0.
-On Kaggle: see DEVIATIONS.md. Runs before 2026-12-31 (one source day, arms U and S): this file at commit 967c315.
+On Kaggle: see DEVIATIONS.md.
 """
 import argparse
 import json
@@ -62,7 +62,7 @@ def forward_eval(model, x):
 
 
 def split(d, k, j, seen=False):
-    """Rows of the source and of the target, checked (protocol v3, section 10)."""
+    """Rows of the source and of the target, checked."""
     days = [j] if seen else [s for s in (1, 2, 3) if s != j]
     src, tgt = rows(d, [p for p in range(1, 16) if p != k], days), rows(d, [k], j)
     clips = lambda r: len(np.unique(np.stack([d["subject"][r], d["session"][r], d["trial"][r]]), axis=1).T)
@@ -150,7 +150,7 @@ def summary(out_dir):
     boot = person.to_numpy()[np.random.default_rng(0).integers(0, len(person), (10000, len(person)))].mean(1)
     lo, hi = np.percentile(boot, [2.5, 97.5], axis=0)
     lines = [f"HADUA ({'no alignment loss' if c['no_align'] else 'with alignment'}{', SEEN clips, analysis only' if c['seen'] else ''}),"
-             f" protocol v3, epoch {c['epochs']}, {len(t)} runs, {len(person)} persons, seeds {sorted(t['seed'].unique().tolist())};"
+             f" epoch {c['epochs']}, {len(t)} runs, {len(person)} persons, seeds {sorted(t['seed'].unique().tolist())};"
              " mean over (day, seed) per person, then mean +- SD over persons [95% bootstrap over persons]"]
     lines += [f"  {n:15s} {person[n].mean():6.2f} +- {person[n].std():5.2f} [{lo[i]:6.2f}, {hi[i]:6.2f}]"
               + ("  (best epoch of each run by target score: never in the main table)" if n.startswith("oracle") else "")
@@ -162,7 +162,7 @@ def summary(out_dir):
 def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=None, help="folder with seed4_features.npz (default: search)")
-    ap.add_argument("--out", default=None, help="default: hadua_v3[_noalign][_seen] in /kaggle/working or code/outputs")
+    ap.add_argument("--out", default=None, help="default: hadua[_noalign][_seen] in /kaggle/working or code/outputs")
     ap.add_argument("--targets", nargs="+", type=int, default=list(range(1, 16)))
     ap.add_argument("--days", nargs="+", type=int, default=[1, 2, 3])
     ap.add_argument("--seeds", nargs="+", type=int, default=None, help="default: 0 1 2 3 4 (with --seen: 0)")
@@ -180,7 +180,7 @@ if __name__ == "__main__":
     a = parser().parse_args()
     a.seeds = a.seeds or ([0] if a.seen else [0, 1, 2, 3, 4])
     base = Path("/kaggle/working") if Path("/kaggle/working").exists() else HERE.parents[1] / "outputs"
-    out = Path(a.out or base / f"hadua_v3{'_noalign' * a.no_align}{'_seen' * a.seen}")
+    out = Path(a.out or base / f"hadua{'_noalign' * a.no_align}{'_seen' * a.seen}")
     if not a.summary:
         for folder in ("preds", "models") if a.save_model else ("preds",):
             (out / folder).mkdir(parents=True, exist_ok=True)

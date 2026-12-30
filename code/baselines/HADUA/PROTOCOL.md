@@ -1,7 +1,6 @@
-# HADUA under protocol v3
+# HADUA: protocol
 
-Short form of `code/protocols/protocol_v3.md` for this baseline only. If the two disagree, protocol v3 counts.
-It replaces the section "Protocol" of `DEVIATIONS.md` (one source day, arms U and S), which describes the runs before 2026-12-31.
+Short form of `code/protocols/protocol_v3.md` for this baseline only. If the two disagree, that file counts.
 
 ## Setting
 
@@ -33,7 +32,7 @@ It replaces the section "Protocol" of `DEVIATIONS.md` (one source day, arms U an
 
 ## Checks before running
 
-In `code/tests/test_hadua_v3.py` (17 s) and, for 1, in every run.
+In `code/tests/test_hadua.py` (17 s) and, for 1, in every run.
 
 1. `k` and `j` are not in the source; source = 14 x 2 x 24 clips, target = 24 clips.
 2. Shuffling the target labels changes neither weights nor predictions.
